@@ -1,11 +1,16 @@
 # Jarvis for Windows
 
+## Documentation reconciliation — 2026-12-16
+
+This standalone desktop frontend is maintained at NPFS-STARS/Jarvis-Windows; its companion is NPFS-STARS/Jarvis-Android. Main includes copy/paste context-menu correction and shared maintainability policy. No fresh signed installer or production publication is established. The private coordinator, models, memory, credentials and execution engine remain excluded.
+
+
 **Public, standalone Windows frontend for a privately operated Jarvis AI coordinator.**
 
 This repository contains a desktop client only. Jarvis's backend source, agent tools, SQLCipher database, private memory, model files, n8n setup, private server credentials, Tailscale hostnames and personal history are NOT bundled or published.
 
-- Main (private) Jarvis project: [NPFS42/Jarvis-Local-Agent](https://github.com/NPFS42/Jarvis-Local-Agent). Access is restricted intentionally.
-- Public Android frontend: [NPFS42/Jarvis-Android](https://github.com/NPFS42/Jarvis-Android).
+- Main (private) Jarvis project: [NPFS-STARS/Jarvis-Local-Agent](https://github.com/NPFS-STARS/Jarvis-Local-Agent). Access is restricted intentionally.
+- Public Android frontend: [NPFS-STARS/Jarvis-Android](https://github.com/NPFS-STARS/Jarvis-Android).
 - License: AGPL-3.0-only for project-owned code; dependencies retain their own licenses.
 
 ## Application behavior
