@@ -1,29 +1,49 @@
-# STARS/NPFS local-first policy: hosted validation explicitly deferred; private runners are not exposed to public PRs.
-name: Jarvis Windows frontend build
+# STARS local-first: Home Windows frontend build, no production keys.
+name: Jarvis Windows frontend build (Home)
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   build:
-    # DEFERRED: hosted allowance exhausted; use a reviewed isolated local build.
-    if: ${{ false }}
-    runs-on: windows-latest
-    timeout-minutes: 20
+    if: github.repository == 'NPFS-STARS/Jarvis-Windows' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'NPFS42' && github.triggering_actor == 'NPFS42'
+    runs-on:
+      group: npfs-private-ci
+      labels: [self-hosted, Windows, X64, npfs-stars, home-windows]
+    defaults:
+      run:
+        shell: cmd
+    timeout-minutes: 35
     steps:
+      - name: Verify admitted Home Windows runner
+        run: |
+          @echo off
+          if /I not "%RUNNER_NAME%"=="npfs-stars-home-windows" exit /b 11
+          whoami /user | findstr /c:"S-1-5-20" >nul || exit /b 12
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
           architecture: x64
-      - name: Build frontend only without private backend
-        shell: pwsh
+      - name: Build and verify frontend only, in isolated build environment
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
-          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Jarvis-Windows-frontend-unsigned
-          path: dist/Jarvis-Frontend.exe
-          retention-days: 14
-          if-no-files-found: error
+          @echo off
+          set "WORK=%RUNNER_TEMP%\jarvis-frontend-%GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT%"
+          python -m venv "%WORK%" || exit /b 1
+          set "PY=%WORK%\Scripts\python.exe"
+          "%PY%" -m pip install --disable-pip-version-check -r requirements-build.txt || exit /b 1
+          "%PY%" -m unittest discover -s tests -v || exit /b 1
+          "%PY%" -m PyInstaller --clean --noconfirm --onefile --windowed --name Jarvis-Frontend --icon assets\jarvis.ico --hidden-import webview.platforms.edgechromium --hidden-import webview.platforms.winforms --collect-all webview --collect-all clr_loader jarvis_frontend.py || exit /b 1
+          if not exist dist\Jarvis-Frontend.exe exit /b 1
+          "%PY%" -c "import subprocess;subprocess.run([r'dist\Jarvis-Frontend.exe','--self-test'],check=True,timeout=120)" || exit /b 1
+          certutil -hashfile dist\Jarvis-Frontend.exe SHA256 || exit /b 1
+      - name: Retain exact unsigned frontend through private runner custody
+        if: success()
+        env:
+          STARS_ARTIFACT_PATHS: dist/Jarvis-Frontend.exe
+          STARS_CUSTODY_MISSING: error
+          STARS_CUSTODY_SLOT: s7
+          STARS_MATRIX_INDEX: '0'
+        run: '"C:\Program Files\Python315\python.exe" -I -B "C:\ProgramData\STARS\CI\shared\runner-custody\git-ab84c20f0f5abe9b662350554549d3c755daeb62\capture_outputs.py" || exit /b 1'
